@@ -27,8 +27,9 @@ Internet ── Cloudflare
    ├──► andrerfferreira.work  static files /opt/andrerfferreira-portfolio/current
    ├──► k-artracing.com       host systemd service k-art on 172.17.0.1:8789,
    │                          data in /opt/k-art/data
-   └──► bisca.treble.quest    host systemd service bisca on 172.17.0.1:8790,
-                              pages + /ws WebSocket, games in memory only
+   ├──► bisca.treble.quest    host systemd service bisca on 172.17.0.1:8790,
+   │                          pages + /ws WebSocket, games in memory only
+   └──► basalto.digital       host systemd service basalto on 172.17.0.1:8791
 ```
 
 All services communicate on the internal Docker `app_net` network.  
@@ -46,21 +47,22 @@ when its cert exists, so a missing cert never takes down vexara.world.
 # 1. DNS: point every hostname at the VPS with the Cloudflare proxy OFF (grey):
 #    vexara.world, admin.vexara.world, treble.quest, www.treble.quest,
 #    api.treble.quest, andrerfferreira.work, www.andrerfferreira.work,
-#    k-artracing.com, www.k-artracing.com, bisca.treble.quest
+#    k-artracing.com, www.k-artracing.com, bisca.treble.quest,
+#    basalto.digital, www.basalto.digital
 
 # 2. Copy the bootstrap script up and run it as root. It installs Docker, Node 22,
-#    Certbot, UFW, fail2ban, swap, creates the deploy, trebleq, kart and bisca
-#    users and dirs, issues all six certs and adds the renew/backup crons.
+#    Certbot, UFW, fail2ban, swap, creates the deploy, trebleq, kart, bisca and basalto
+#    users and dirs, issues all seven certs and adds the renew/backup crons.
 scp deploy/bootstrap-vps.sh root@YOUR_VPS_IP:/root/
 ssh root@YOUR_VPS_IP 'DEPLOY_PUBKEY="ssh-ed25519 AAAA... github-actions-deploy" bash /root/bootstrap-vps.sh vexara.world'
 
-# 3. Set VPS_HOST, VPS_USER=deploy, VPS_SSH_KEY in all five repos
-#    (vexara, treble-quest, andrerfferreira-portfolio, k-art, bisca).
+# 3. Set VPS_HOST, VPS_USER=deploy, VPS_SSH_KEY in all six repos
+#    (vexara, treble-quest, andrerfferreira-portfolio, k-art, bisca, basalto.digital).
 
 # 4. Deploy Vexara first: Actions > CI/CD > Run workflow (tick rebuild_all if
 #    the GHCR images are gone). CI writes .env and runs deploy/deploy.sh.
 
-# 5. Deploy treble-quest, the portfolio, k-art and bisca (Run workflow, or push to main).
+# 5. Deploy treble-quest, the portfolio, k-art, bisca and basalto.digital (Run workflow, or push to main).
 
 # 6. Turn the Cloudflare proxy back on for the proxied records.
 ```

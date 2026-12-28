@@ -1,0 +1,70 @@
+# Basalto Digital, basalto.digital - served from the same nginx container as
+# Vexara. Source repo: andrerafaelf/basalto.digital.
+# Included by nginx.conf if the basalto.digital SSL cert exists.
+# deploy.sh writes an empty basalto.conf if the cert is missing,
+# so the player-facing site stays up regardless.
+#
+# The site is a host systemd service (basalto.service in its repo) bound to the
+# docker0 gateway (172.17.0.1:8791), reached as host.docker.internal like K'ART
+# and Bisca. It keeps nothing on disk, so there is nothing to back up. The UFW
+# rule for port 8791 is in bootstrap-vps.sh.
+
+upstream basalto_upstream {
+    server host.docker.internal:8791;
+    keepalive 16;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name www.basalto.digital;
+
+    ssl_certificate /etc/letsencrypt/live/basalto.digital/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/basalto.digital/privkey.pem;
+    ssl_trusted_certificate /etc/letsencrypt/live/basalto.digital/chain.pem;
+
+    location /.well-known/acme-challenge/ {
+        allow all;
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://basalto.digital$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name basalto.digital;
+
+    ssl_certificate /etc/letsencrypt/live/basalto.digital/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/basalto.digital/privkey.pem;
+    ssl_trusted_certificate /etc/letsencrypt/live/basalto.digital/chain.pem;
+
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;
+    ssl_prefer_server_ciphers off;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    location /.well-known/acme-challenge/ {
+        allow all;
+        root /var/www/certbot;
+    }
+
+    # The site sets its own caching, compression and security headers.
+    location / {
+        proxy_pass http://basalto_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 30s;
+    }
+}

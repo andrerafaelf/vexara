@@ -266,4 +266,8 @@ http {
     # ─── Bisca, bisca.treble.quest (separate site, same host) ─────────────────
     # Same pattern: populated if its cert exists, empty otherwise.
     include /etc/nginx/bisca.conf;
+
+    # ─── Basalto Digital, basalto.digital (separate site, same host) ──────────
+    # Same pattern: populated if its cert exists, empty otherwise.
+    include /etc/nginx/basalto.conf;
 }
